@@ -1,0 +1,1683 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>My Holdings</title>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --navy:#0b1120; --panel:#111827; --panel2:#162032; --border:#1e2d45;
+      --gold:#c9a84c; --text:#e8edf5; --muted:#5a6a82; --subtle:#8a9ab5;
+      --green:#3a9e6f; --red:#e05252; --amber:#d4883a;
+      --mono:'DM Mono',monospace; --sans:'DM Sans',sans-serif;
+    }
+    body { font-family:var(--sans); background:var(--navy); color:var(--text); min-height:100vh; }
+
+    /* ── Topbar ── */
+    .topbar {
+      background:var(--panel); border-bottom:1px solid var(--border);
+      padding:0 20px; height:56px;
+      display:flex; align-items:center; justify-content:space-between;
+      position:sticky; top:0; z-index:100;
+    }
+    .brand { display:flex; align-items:center; gap:10px; }
+    .brand-mark { width:40px; height:40px; display:flex; align-items:center; justify-content:center; font-size:13px; }
+    .brand-name { font-family:var(--mono); font-size:11px; letter-spacing:0.15em; text-transform:uppercase; color:var(--gold); }
+    .topbar-right { display:flex; align-items:center; gap:12px; }
+    .user-name { font-size:13px; font-weight:600; }
+    .user-id   { font-family:var(--mono); font-size:10px; color:var(--muted); }
+    .btn-signout { background:transparent; border:1px solid var(--border); color:var(--muted); border-radius:6px; padding:5px 12px; font-size:12px; cursor:pointer; font-family:var(--sans); transition:all 0.15s; }
+    .btn-signout:hover { color:var(--text); border-color:var(--subtle); }
+
+    /* ── Tabs ── */
+    .tabs { background:var(--panel); border-bottom:1px solid var(--border); padding:0 20px; display:flex; overflow-x:auto; }
+    .tab { padding:13px 18px; font-size:13px; font-weight:500; color:var(--muted); cursor:pointer; border-bottom:2px solid transparent; transition:all 0.15s; white-space:nowrap; }
+    .tab:hover  { color:var(--text); }
+    .tab.active { color:var(--gold); border-bottom-color:var(--gold); }
+
+    /* ── Layout ── */
+    .main { max-width:900px; margin:0 auto; padding:24px 16px; }
+
+    /* ── Stats ── */
+    .stats { display:flex; gap:12px; margin-bottom:20px; flex-wrap:wrap; }
+    .stat { background:var(--panel); border:1px solid var(--border); border-radius:10px; padding:16px 20px; flex:1; min-width:100px; text-align:center; }
+    .stat .num { font-family:var(--mono); font-size:24px; font-weight:500; color:var(--gold); }
+    .stat .lbl { font-size:11px; color:var(--muted); margin-top:4px; text-transform:uppercase; letter-spacing:0.08em; }
+
+    /* ── Search bar ── */
+    .search-bar { display:flex; gap:8px; margin-bottom:16px; flex-wrap:wrap; }
+    .search-bar input, .search-bar select {
+      background:var(--panel); border:1px solid var(--border); color:var(--text);
+      padding:9px 12px; border-radius:8px; font-size:13px; font-family:var(--sans); outline:none;
+    }
+    .search-bar input { flex:1; min-width:180px; }
+    .search-bar input::placeholder { color:var(--muted); }
+    .search-bar input:focus, .search-bar select:focus { border-color:var(--gold); }
+    .search-bar select option { background:var(--panel); }
+
+    /* ── Item cards ── */
+    .items-grid { display:flex; flex-direction:column; gap:12px; }
+
+    .item-card {
+      background:var(--panel);
+      border:1px solid var(--border);
+      border-radius:12px;
+      padding:18px 20px;
+      display:grid;
+      grid-template-columns:1fr auto;
+      gap:12px;
+      align-items:start;
+      transition:border-color 0.15s;
+    }
+    .item-card:hover { border-color:rgba(201,168,76,0.3); }
+    .item-card.overdue  { border-left:3px solid var(--red);   background:rgba(224,82,82,0.03); }
+    .item-card.due-soon { border-left:3px solid var(--amber); }
+    .item-card.nonret   { border-left:3px solid var(--muted); }
+
+    .item-name { font-size:16px; font-weight:600; margin-bottom:4px; }
+    .item-meta { display:flex; flex-wrap:wrap; gap:6px; margin-bottom:8px; }
+    .meta-chip {
+      font-size:11px; background:var(--panel2); color:var(--subtle);
+      border:1px solid var(--border); border-radius:4px; padding:2px 8px;
+    }
+    .meta-chip.highlight { background:rgba(201,168,76,0.08); color:var(--gold); border-color:rgba(201,168,76,0.2); }
+
+    .item-comment {
+      font-size:12px; color:var(--subtle); margin-top:6px;
+      background:var(--panel2); border-radius:6px; padding:7px 10px;
+      border-left:2px solid var(--border);
+      font-style:italic;
+    }
+
+    .item-right { text-align:right; }
+    .qty-display { font-family:var(--mono); font-size:22px; font-weight:500; color:var(--green); }
+    .qty-label  { font-size:11px; color:var(--muted); margin-top:2px; text-transform:uppercase; letter-spacing:0.06em; }
+
+    .due-pill {
+      display:inline-block; margin-top:8px;
+      font-size:11px; font-family:var(--mono); font-weight:600;
+      padding:3px 9px; border-radius:12px;
+    }
+    .due-pill.ok      { background:rgba(58,158,111,0.12); color:var(--green); }
+    .due-pill.soon    { background:rgba(212,136,58,0.12); color:var(--amber); }
+    .due-pill.overdue { background:rgba(224,82,82,0.12);  color:var(--red); }
+    .due-pill.nonret  { background:rgba(90,106,130,0.15); color:var(--muted); }
+
+    /* ── Returns tab ── */
+    .return-card {
+      background:var(--panel); border:1px solid var(--border); border-radius:10px;
+      padding:16px 18px; margin-bottom:10px;
+      display:flex; align-items:center; justify-content:space-between; gap:16px; flex-wrap:wrap;
+    }
+    .return-card.overdue { border-left:3px solid var(--red); background:rgba(224,82,82,0.03); }
+    .return-card.soon    { border-left:3px solid var(--amber); }
+    .rc-name { font-size:14px; font-weight:600; }
+    .rc-meta { font-size:12px; color:var(--muted); margin-top:2px; }
+
+    /* ── Empty / loading ── */
+    .no-data { text-align:center; padding:48px 16px; color:var(--muted); font-size:13px; }
+    .no-data .icon { font-size:32px; margin-bottom:10px; }
+    .spinner { width:22px; height:22px; border:2px solid var(--border); border-top-color:var(--gold); border-radius:50%; animation:spin 0.7s linear infinite; margin:0 auto 10px; }
+    .loading { text-align:center; padding:40px 16px; color:var(--muted); }
+
+    @keyframes spin { to { transform:rotate(360deg); } }
+    #invTableU table, #myReqTable table { width:100%;border-collapse:collapse;font-size:13px; }
+    #invTableU th, #myReqTable th { padding:8px 12px;text-align:left;font-size:10px;font-weight:700;letter-spacing:0.12em;text-transform:uppercase;color:var(--muted);border-bottom:1px solid var(--border);white-space:nowrap; }
+    #invTableU td, #myReqTable td { padding:10px 12px;border-bottom:1px solid var(--border);vertical-align:top; }
+    #invTableU tr:hover td, #myReqTable tr:hover td { background:var(--panel2); }
+
+    /* ── Mobile ── */
+    @media (max-width:600px) {
+      .topbar  { padding:0 12px; }
+      .brand-name { display:none; }
+      .user-id    { display:none; }
+      .main    { padding:16px 10px; }
+      .stats   { gap:8px; }
+      .stat    { min-width:80px; padding:12px; }
+      .stat .num { font-size:20px; }
+      .item-card { grid-template-columns:1fr; }
+      .item-right { text-align:left; display:flex; align-items:center; gap:12px; }
+    }
+  
+  /* ── Toast (matches admin style) ── */
+  #toast { position:fixed; bottom:20px; right:20px; z-index:999; display:flex; flex-direction:column; gap:8px; pointer-events:none; }
+  .toast-item { backdrop-filter:blur(4px); -webkit-backdrop-filter:blur(4px); background:rgba(22,28,45,0.75); border:1px solid var(--border); border-radius:8px; padding:10px 16px; font-size:13px; box-shadow:0 4px 20px rgba(0,0,0,0.4); animation:slideIn 0.2s ease; max-width:300px; }
+  .toast-item.success { border-left:3px solid var(--green); }
+  .toast-item.error   { border-left:3px solid var(--red); }
+  .toast-item.info    { border-left:3px solid var(--amber); }
+  @keyframes slideIn { from{opacity:0;transform:translateX(16px)} to{opacity:1;transform:translateX(0)} }
+
+  /* ── Mode switcher (Supply / Ship Store) ── */
+  .mode-bar { position:sticky; top:56px; z-index:100; background:var(--panel); border-bottom:1px solid var(--border); display:flex; background:var(--panel); border-bottom:1px solid var(--border); padding:0 16px; flex-shrink:0; }
+  .mode-btn { display:flex; align-items:center; gap:7px; padding:11px 18px; font-size:13px; font-weight:600; color:var(--muted); cursor:pointer; border-bottom:2px solid transparent; transition:all 0.15s; background:none; border-top:none; border-left:none; border-right:none; font-family:var(--sans); }
+  .mode-btn.active { color:var(--gold); border-bottom-color:var(--gold); }
+  /* Store tab content */
+  #u-supply-mode { display:flex; flex-direction:column; flex:1; }
+  #u-store-mode   { display:none; flex-direction:column; flex:1; }
+  /* Store grid */
+  .store-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(200px,1fr)); gap:16px; margin-top:16px; }
+  .store-card { background:var(--panel); border:1px solid var(--border); border-radius:12px; overflow:hidden; display:flex; flex-direction:column; }
+  .store-card-img { width:100%; height:160px; object-fit:cover; background:var(--panel2); display:flex; align-items:center; justify-content:center; color:var(--muted); font-size:12px; }
+  .store-card-body { padding:14px; flex:1; display:flex; flex-direction:column; gap:6px; }
+  .store-card-title { font-size:14px; font-weight:600; color:var(--text); }
+  .store-card-sub { font-size:12px; color:var(--muted); }
+  .store-card-price { font-size:16px; font-weight:700; color:var(--gold); font-family:var(--mono); }
+  .store-card-footer { padding:10px 14px; border-top:1px solid var(--border); display:flex; gap:8px; align-items:center; }
+  /* Cart */
+  #u-cart-bar { position:fixed; bottom:60px; left:0; right:0; background:var(--panel); border-top:1px solid var(--border); border-bottom:1px solid var(--border); padding:12px 20px; display:none; align-items:center; justify-content:space-between; z-index:9990; flex-wrap:wrap; gap:10px; }
+  #u-cart-bar.visible { display:flex; }
+
+    /* ── Sidebar layout ── */
+  .u-shell { display:flex; flex-direction:column; flex:1; min-height:0; }
+  .u-layout { display:flex; flex:1; min-height:0; }
+  .u-sidebar { width:200px; flex-shrink:0; background:var(--panel3,#0e1929); border-right:1px solid var(--border); padding:16px 0 0; height:calc(100vh - 101px); overflow-y:auto; position:sticky; top:101px; display:flex; flex-direction:column; transition:left 0.25s; }
+  .u-sidebar-label { font-family:var(--mono,'DM Mono',monospace); font-size:10px; letter-spacing:0.15em; text-transform:uppercase; color:var(--muted); padding:0 16px; margin-bottom:4px; margin-top:12px; }
+  .u-sidebar-label:first-child { margin-top:0; }
+  .u-nav-item { display:flex; align-items:center; gap:10px; padding:9px 16px; cursor:pointer; font-size:13px; font-weight:500; color:var(--subtle,#8a9ab5); border-left:2px solid transparent; transition:all 0.15s; }
+  .u-nav-item:hover { color:var(--text); background:var(--panel2); }
+  .u-nav-item.active { color:var(--gold); border-left-color:var(--gold); background:rgba(201,168,76,0.06); }
+  .u-nav-item .icon { width:18px; text-align:center; display:inline-flex; align-items:center; justify-content:center; }
+  .u-content { flex:1; padding:20px 24px; overflow-y:auto; min-width:0; }
+  .mob-menu-btn { display:none; background:none; border:none; color:var(--text); font-size:20px; cursor:pointer; padding:4px; }
+  /* Hide hamburger on desktop */
+  #u-mob-menu { display:none; }
+
+  @media (max-width:768px) {
+    #u-mob-menu { display:block; }
+    .u-sidebar {
+      position:fixed !important;
+      top:101px !important;
+      left:-220px !important;
+      width:200px !important;
+      height:calc(100vh - 101px) !important;
+      z-index:500 !important;
+      transition:left 0.25s !important;
+      box-shadow:4px 0 20px rgba(0,0,0,0.4);
+    }
+    .u-sidebar.open { left:0 !important; }
+    .u-layout { display:block !important; }
+    .u-content { padding:14px 12px; width:100% !important; }
+  }
+  
+  /* ── Buttons (matching admin style) ── */
+  .btn { padding:8px 16px; border-radius:6px; border:none; font-size:13px; font-weight:600; font-family:var(--sans); cursor:pointer; transition:all 0.15s; white-space:nowrap; }
+  .btn-primary { background:var(--gold); color:#0b1120; }
+  .btn-primary:hover { background:#dbbe68; }
+  .btn-ghost { background:transparent; color:var(--subtle); border:1px solid var(--border); }
+  .btn-ghost:hover { color:var(--text); border-color:var(--subtle); }
+  .btn-danger { background:transparent; color:var(--red); border:1px solid rgba(224,82,82,0.3); }
+  .btn-sm { padding:5px 10px; font-size:12px; }
+  .btn-icon { padding:4px 8px; }
+  .form-control { background:var(--panel2); border:1px solid var(--border); color:var(--text); padding:8px 12px; border-radius:6px; font-size:13px; font-family:var(--sans); outline:none; }
+  .form-control:focus { border-color:var(--gold); }
+
+  
+    /* ── Modals ── */
+    .modal-bg { display:none; position:fixed; inset:0; background:rgba(0,0,0,0.65); z-index:500; align-items:center; justify-content:center; padding:16px; }
+    .modal-bg.open { display:flex; }
+    .modal { background:var(--panel); border:1px solid var(--border); border-radius:12px; padding:24px; width:480px; max-width:100%; max-height:90vh; overflow-y:auto; }
+    .modal h3 { font-size:15px; font-weight:600; margin-bottom:18px; }
+    .modal-footer { display:flex; gap:8px; justify-content:flex-end; margin-top:18px; flex-wrap:wrap; }
+    .btn { padding:8px 16px; border-radius:6px; border:none; font-size:13px; font-weight:600; font-family:var(--sans); cursor:pointer; transition:all 0.15s; }
+    .btn-primary { background:var(--gold); color:#0b1120; }
+    .btn-ghost { background:transparent; color:var(--subtle); border:1px solid var(--border); }
+    .btn-ghost:hover { color:var(--text); border-color:var(--subtle); }
+  
+    /* ── Form groups (for modals) ── */
+    .form-group { display:flex; flex-direction:column; gap:5px; }
+    .form-group label { font-size:11px; font-weight:600; letter-spacing:0.08em; text-transform:uppercase; color:var(--muted); }
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="brand">
+    <div class="brand-mark"><img src="logo.png" alt="UMD NROTC" style="width:44px;height:44px;object-fit:contain"></div>
+    <span class="brand-name">UMD NROTC Supply</span>
+  </div>
+  <div class="topbar-right">
+    <div>
+      <div class="user-name" id="userName">…</div>
+      <div class="user-id"   id="userId"></div><div style="font-size:10px;color:var(--subtle)">Demo · use fictional information only</div>
+    </div>
+    <button class="btn-signout" onclick="window.parent.closePersonnelDemo()">Back to Admin</button>
+  </div>
+</div>
+
+<div class="mode-bar" id="u-mode-bar">
+  <button class="mode-btn active" id="u-mode-supply" onclick="setUserMode('supply')">
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+    My Records
+  </button>
+  <button class="mode-btn" id="u-mode-store" onclick="setUserMode('store')">
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>
+    Ship Store
+  </button>
+
+  <button onclick="toggleUserSidebar()" id="u-mob-menu" style="margin-left:auto;background:none;border:none;color:var(--text);font-size:20px;cursor:pointer;padding:4px 8px;position:relative">
+    ☰
+    <span id="u-cart-badge" style="display:none;position:absolute;top:0;right:0;background:var(--gold);color:#0b1120;border-radius:50%;width:16px;height:16px;font-size:9px;font-weight:700;font-family:var(--sans);line-height:16px;text-align:center"></span>
+  </button>
+</div>
+
+<div class="u-shell">
+
+<div id="u-supply-mode">
+<div class="u-layout">
+  <!-- Supply Sidebar -->
+  <div class="u-sidebar" id="u-supply-sidebar">
+    <div class="u-nav-item" id="unav-finance" style="display:none" onclick="switchView('finance',this)">
+      <span class="icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg></span>
+      Finance & Admin
+    </div>
+    <div class="u-sidebar-label">My Supply</div>
+    <div class="u-nav-item active" id="unav-holdings" onclick="switchView('holdings',this)">
+      <span class="icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg></span>
+      My Holdings
+    </div>
+    <div class="u-nav-item" id="unav-returns" onclick="switchView('returns',this)">
+      <span class="icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="17 1 21 5 17 9"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><polyline points="7 23 3 19 7 15"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg></span>
+      Due Returns
+    </div>
+    <div class="u-nav-item" id="unav-inventory" onclick="switchView('inventory',this)">
+      <span class="icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 7V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v2"/><line x1="12" y1="12" x2="12" y2="16"/><line x1="10" y1="14" x2="14" y2="14"/></svg></span>
+      Supply Inventory
+    </div>
+    <div class="u-nav-item" id="unav-myrequests" onclick="switchView('myrequests',this)">
+      <span class="icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg></span>
+      My Requests
+    </div>
+    <div style="margin-top:auto;padding:14px 12px 72px;border-top:1px solid var(--border)">
+      <button onclick="openRequestModal()" style="width:100%;background:rgba(201,168,76,0.12);border:1px solid rgba(201,168,76,0.3);color:var(--gold);border-radius:8px;padding:9px;font-size:12px;font-weight:600;cursor:pointer;font-family:var(--sans)">Submit Request</button>
+    </div>
+  </div>
+  <!-- Supply Content -->
+  <div class="u-content">
+
+  <!-- ── Finance & Admin ── -->
+  <div id="tab-finance" style="display:none">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px">
+      <div>
+        <h2 style="margin:0 0 4px;font-size:18px">Finance & Administration</h2>
+        <p style="margin:0;font-size:13px;color:var(--muted)">Submit reimbursements, request budgets, or update bank info</p>
+      </div>
+    </div>
+
+    <div style="margin-bottom:20px;">
+      <select id="financeAction" class="form-control" style="width:100%; max-width:400px;" onchange="showFinanceForm()">
+        <option value="">-- Select Action --</option>
+        <option value="reimbursement">Submit Reimbursement</option>
+        <option value="budget">Request Budget</option>
+        <option value="bank">Update Bank Info</option>
+      </select>
+    </div>
+
+    <!-- Reimbursement Form -->
+    <div id="reimbursementForm" style="display:none; max-width:400px; background:var(--panel); padding:20px; border:1px solid var(--border); border-radius:12px;">
+      <h3 style="font-size:15px; margin-bottom:15px; font-weight:600;">Reimbursement Details</h3>
+      <div class="form-group" style="margin-bottom:12px;">
+        <label>Amount ($)</label>
+        <input type="number" id="reimbAmount" class="form-control" placeholder="0.00">
+      </div>
+      <div class="form-group" style="margin-bottom:16px;">
+        <label>Item/Description</label>
+        <input type="text" id="reimbDesc" class="form-control" placeholder="What did you buy?">
+      </div>
+      <button class="btn btn-primary" onclick="submitFinance('reimbursement')">Submit Reimbursement</button>
+    </div>
+
+    <!-- Budget Request Form -->
+    <div id="budgetForm" style="display:none; max-width:400px; background:var(--panel); padding:20px; border:1px solid var(--border); border-radius:12px;">
+      <h3 style="font-size:15px; margin-bottom:15px; font-weight:600;">Budget Request Details</h3>
+      <div class="form-group" style="margin-bottom:12px;">
+        <label>Event/Category</label>
+        <input type="text" id="budgetEvent" class="form-control" placeholder="E.g., Navy Ball, Field Ex">
+      </div>
+      <div class="form-group" style="margin-bottom:12px;">
+        <label>Amount Needed ($)</label>
+        <input type="number" id="budgetAmount" class="form-control" placeholder="0.00">
+      </div>
+      <div class="form-group" style="margin-bottom:16px;">
+        <label>Justification</label>
+        <textarea id="budgetJustification" class="form-control" rows="3" placeholder="Why is this needed?"></textarea>
+      </div>
+      <button class="btn btn-primary" onclick="submitFinance('budget')">Submit Request</button>
+    </div>
+
+    <!-- Bank Info Form -->
+    <div id="bankForm" style="display:none; max-width:400px; background:var(--panel); padding:20px; border:1px solid var(--border); border-radius:12px; border-left:3px solid var(--amber);">
+      <h3 style="font-size:15px; margin-bottom:10px; font-weight:600;">Update Bank Info</h3>
+      <p style="font-size:12px; color:var(--muted); margin-bottom:15px; line-height:1.4;">For security, do not enter account numbers here. Submitting this will alert Admin that you need to securely update your direct deposit.</p>
+      <button class="btn btn-primary" onclick="submitFinance('bank')">Notify Admin</button>
+    </div>
+  </div>
+
+  <!-- ── Holdings ── -->
+  <div id="tab-holdings" style="display:block">
+    <div class="stats">
+      <div class="stat"><div class="num" id="sItems">—</div><div class="lbl">Items</div></div>
+      <div class="stat"><div class="num" id="sQty">—</div><div class="lbl">Qty Held</div></div>
+      <div class="stat"><div class="num" id="sDue" style="color:var(--amber)">—</div><div class="lbl">Due Soon</div></div>
+    </div>
+
+    <div class="search-bar">
+      <input type="text" id="srch" placeholder="Search by item, category, size, color…" oninput="renderHoldings()">
+      <select id="fCat"  onchange="renderHoldings()"><option value="">All Categories</option></select>
+      <select id="fSize" onchange="renderHoldings()"><option value="">All Sizes</option></select>
+    </div>
+
+    <div class="items-grid" id="holdingsBody">
+      <div class="loading"><div class="spinner"></div>Loading your items…</div>
+    </div>
+  </div>
+
+  <!-- ── Supply Inventory ── -->
+  <div id="tab-inventory" style="display:none">
+    <div style="margin-bottom:14px;display:flex;gap:8px;flex-wrap:wrap">
+      <input id="invSearchU" placeholder="Search item, type, description, size…" oninput="invUPage=1;filterUserInv()" style="flex:1;min-width:180px;background:var(--panel);border:1px solid var(--border);color:var(--text);padding:9px 12px;border-radius:8px;font-size:13px;font-family:var(--sans);outline:none">
+      <select id="invCatU" onchange="invUPage=1;filterUserInv()" style="width:160px;background:var(--panel);border:1px solid var(--border);color:var(--text);padding:9px 12px;border-radius:8px;font-size:13px;font-family:var(--sans);outline:none">
+        <option value="">All Categories</option>
+      </select>
+      <select id="invPageSizeU" onchange="invUPage=1;filterUserInv()" style="width:120px;background:var(--panel);border:1px solid var(--border);color:var(--text);padding:9px 12px;border-radius:8px;font-size:13px;font-family:var(--sans);outline:none">
+        <option value="25">25 / page</option>
+        <option value="50">50 / page</option>
+        <option value="100">100 / page</option>
+        <option value="999999">All</option>
+      </select>
+    </div>
+    <div id="invUPager" style="display:flex;align-items:center;gap:6px;margin-bottom:10px;font-size:12px;color:var(--muted)"></div>
+    <div id="invTableU"><div class="loading">Loading…</div></div>
+  </div>
+
+  <!-- ── My Requests ── -->
+  <div id="tab-myrequests" style="display:none">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px">
+      <div>
+        <h2 style="margin:0 0 4px;font-size:18px">My Requests</h2>
+        <p style="margin:0;font-size:13px;color:var(--muted)">Requests you've submitted to Supply</p>
+      </div>
+      <button onclick="openRequestModal()" style="background:var(--gold);border:none;color:#0b1120;border-radius:6px;padding:8px 16px;font-size:13px;font-weight:700;cursor:pointer;font-family:var(--sans)">+ New Request</button>
+    </div>
+    <!-- Active / History toggle -->
+    <div style="display:flex;gap:0;margin-bottom:14px;border-bottom:1px solid var(--border)">
+      <button id="myReqTabActive" onclick="setMyReqTab('active')"
+        style="background:none;border:none;border-bottom:2px solid var(--gold);color:var(--gold);font-family:var(--sans);font-size:13px;font-weight:600;padding:8px 18px;cursor:pointer;margin-bottom:-1px">
+        Active
+      </button>
+      <button id="myReqTabHistory" onclick="setMyReqTab('history')"
+        style="background:none;border:none;border-bottom:2px solid transparent;color:var(--muted);font-family:var(--sans);font-size:13px;font-weight:600;padding:8px 18px;cursor:pointer;margin-bottom:-1px">
+        History
+      </button>
+    </div>
+    <div id="myReqTable"><div class="loading">Loading…</div></div>
+  </div>
+
+  <!-- ── Due Returns ── -->
+  <div id="tab-returns" style="display:none">
+    <div id="returnsBody">
+      <div class="loading"><div class="spinner"></div>Loading…</div>
+    </div>
+  </div>
+
+</div>
+
+<script src="bridge.js"></script>
+<script>
+  var TOKEN = 'demo-person:' + encodeURIComponent((window.parent.demoSelectedPerson || {}).personId || 'VISITOR');
+
+  function esc(s) {
+    return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+  }
+
+
+  var _USER = (window.parent.demoSelectedPerson || {firstName:'Demo',lastName:'Visitor',personId:'VISITOR',role:'MIDN'})
+;  USER_ROLE = _USER.role || '';
+  var USER    = (window.parent.demoSelectedPerson || {firstName:'Demo',lastName:'Visitor',personId:'VISITOR',role:'MIDN'});
+  var ALL     = [];
+  var RETURNS = [];
+
+  if (!TOKEN) {
+    document.open();
+    document.write('<p style="color:white;font-family:sans-serif;padding:40px">Session expired. <a href="javascript:location.reload()" style="color:#c9a84c">Click to log in again.</a></p>');
+    document.close();
+  }
+
+  // ── Populate header ──
+  document.getElementById('userName').textContent =
+    USER.lastName ? USER.lastName + ', ' + (USER.firstName || '') : (USER.firstName || '');
+  document.getElementById('userId').textContent = USER.personId || '';
+
+  // ── Load data ──
+  function loadHoldings() {
+    google.script.run
+      .withSuccessHandler(function(data) {
+        ALL = data;
+        var cats  = [...new Set(data.map(function(h){return h.category;}).filter(Boolean))].sort();
+        var sizes = [...new Set(data.map(function(h){return h.size;}).filter(Boolean))].sort();
+        cats.forEach(function(c) {
+          document.getElementById('fCat').insertAdjacentHTML('beforeend','<option value="'+c+'">'+c+'</option>');
+        });
+        sizes.forEach(function(s) {
+          document.getElementById('fSize').insertAdjacentHTML('beforeend','<option value="'+s+'">'+s+'</option>');
+        });
+        renderHoldings();
+        loadReturns();
+      })
+      .withFailureHandler(function(e) {
+        document.getElementById('holdingsBody').innerHTML =
+          '<div class="no-data"><p>' + e.message + '</p></div>';
+      })
+      .getMyHoldings(TOKEN);
+  }
+
+  function loadReturns() {
+    google.script.run
+      .withSuccessHandler(function(data) {
+        RETURNS = data;
+        var soon = data.filter(function(r){ return r.dueDays >= 0 && r.dueDays <= 7; }).length;
+        document.getElementById('sDue').textContent = soon;
+        renderReturns();
+      })
+      .withFailureHandler(function(){})
+      .getMyUpcomingReturns(TOKEN);
+  }
+
+  // ── Render item cards ──
+  function renderHoldings() {
+    var q    = document.getElementById('srch').value.toLowerCase();
+    var cat  = document.getElementById('fCat').value;
+    var size = document.getElementById('fSize').value;
+
+    // Multi-token search — identical to filterUserInv / admin inventory
+    var tokens = q.split(/\s+/).filter(Boolean);
+    var d = ALL.filter(function(h) {
+      function clean(v) { return (v && v !== 'N/A') ? v : ''; }
+      var haystack = [h.item, h.category, clean(h.description), clean(h.color),
+                      clean(h.type), clean(h.size), clean(h.sex), h.sku, h.comment].join(' ').toLowerCase();
+      var matchQ   = tokens.every(function(t){ return haystack.indexOf(t) >= 0; });
+      return matchQ && (!cat || h.category === cat) && (!size || h.size === size);
+    });
+
+    document.getElementById('sItems').textContent = d.length;
+    document.getElementById('sQty').textContent   = d.reduce(function(s,h){return s+h.qty;},0);
+
+    if (!d.length) {
+      document.getElementById('holdingsBody').innerHTML =
+        '<div class="no-data"><p>No items found.</p></div>';
+      return;
+    }
+
+    var html = '';
+    d.forEach(function(h) {
+      // Due status
+      var cardCls = '', duePill = '';
+      if (h.nonReturnable) {
+        cardCls = 'nonret';
+        duePill = '<span class="due-pill nonret">Non-Returnable</span>';
+      } else if (h.returnDate) {
+        if (h.dueDays < 0) {
+          cardCls = 'overdue';
+          duePill = '<span class="due-pill overdue">OVERDUE ' + Math.abs(h.dueDays) + 'd</span>';
+        } else if (h.dueDays === 0) {
+          cardCls = 'due-soon';
+          duePill = '<span class="due-pill soon">Due TODAY</span>';
+        } else if (h.dueDays <= 7) {
+          cardCls = 'due-soon';
+          duePill = '<span class="due-pill soon">Due ' + h.returnDate + '</span>';
+        } else {
+          duePill = '<span class="due-pill ok">Due ' + h.returnDate + '</span>';
+        }
+      }
+
+      // Meta chips — skip N/A, blank, Both, UNI values
+      function notNA(v) { return v && v !== 'N/A' && v !== 'N/a' && v.trim() !== ''; }
+      var chips = '';
+      if (notNA(h.category))                         chips += '<span class="meta-chip highlight">'+h.category+'</span>';
+      if (notNA(h.type))                             chips += '<span class="meta-chip">'+h.type+'</span>';
+      if (notNA(h.size))                             chips += '<span class="meta-chip">Size: '+h.size+'</span>';
+      if (notNA(h.color))                            chips += '<span class="meta-chip">'+h.color+'</span>';
+      if (notNA(h.sex) && h.sex !== 'Both' && h.sex !== 'UNI')
+                                                     chips += '<span class="meta-chip">'+h.sex+'</span>';
+      if (notNA(h.description))                      chips += '<span class="meta-chip">'+h.description+'</span>';
+
+      // Date issued
+      var issued = h.date ? '<span style="font-size:11px;color:var(--muted)">Issued ' + h.date + '</span>' : '';
+
+      // Comment block
+      var commentHtml = h.comment
+        ? '<div class="item-comment">' + h.comment + '</div>'
+        : '';
+
+      html += '<div class="item-card ' + cardCls + '">' +
+        '<div>' +
+          '<div class="item-name">' + (h.item || 'Item') + '</div>' +
+          '<div class="item-meta">' + chips + '</div>' +
+          issued +
+          commentHtml +
+        '</div>' +
+        '<div class="item-right">' +
+          '<div class="qty-display">' + h.qty + '</div>' +
+          '<div class="qty-label">held</div>' +
+          duePill +
+        '</div>' +
+        '</div>';
+    });
+
+    document.getElementById('holdingsBody').innerHTML = html;
+  }
+
+  // ── Render due returns ──
+  function renderReturns() {
+    if (!RETURNS.length) {
+      document.getElementById('returnsBody').innerHTML =
+        '<div class="no-data"><p>No items currently due for return.</p></div>';
+      return;
+    }
+
+    var html = '<p style="font-size:12px;color:var(--muted);margin-bottom:14px">Sorted by most urgent first</p>';
+    RETURNS.forEach(function(r) {
+      var cls = r.dueDays < 0 ? 'overdue' : r.dueDays <= 3 ? 'soon' : '';
+      var statusHtml;
+      if (r.dueDays < 0)
+        statusHtml = '<span class="due-pill overdue">OVERDUE by ' + Math.abs(r.dueDays) + ' day(s)</span>';
+      else if (r.dueDays === 0)
+        statusHtml = '<span class="due-pill soon">Due TODAY</span>';
+      else
+        statusHtml = '<span class="due-pill ok">Due in ' + r.dueDays + ' day(s) — ' + r.returnDate + '</span>';
+
+      html += '<div class="return-card ' + cls + '">' +
+        '<div>' +
+          '<div class="rc-name">' + r.item + '</div>' +
+          '<div class="rc-meta">Qty: ' + r.qty + (r.size ? ' &nbsp;·&nbsp; Size: ' + r.size : '') + '</div>' +
+        '</div>' +
+        '<div>' + statusHtml + '</div>' +
+        '</div>';
+    });
+
+    document.getElementById('returnsBody').innerHTML = html;
+  }
+
+  // All tab IDs
+  var ALL_TABS = ['holdings','returns','inventory','myrequests', 'finance'];
+
+  function switchView(id, el) {
+    ALL_TABS.forEach(function(tid) {
+      var panel = document.getElementById('tab-' + tid);
+      if (panel) panel.style.display = 'none';
+    });
+    var target = document.getElementById('tab-' + id);
+    if (target) target.style.display = 'block';
+    document.querySelectorAll('.u-nav-item').forEach(function(n){ n.classList.remove('active'); });
+    if (el) el.classList.add('active');
+    if (id === 'inventory' && !window._invLoaded) { window._invLoaded = true; loadUserInv(); }
+    if (id === 'myrequests') { loadMyRequests(); }
+    // Close sidebar on mobile
+    document.querySelectorAll('.u-sidebar').forEach(function(s){ s.classList.remove('open'); });
+  }
+  function switchTab(id, el) { switchView(id, el); }
+
+  function toggleUserSidebar() {
+    var inStore = document.getElementById('u-store-mode').style.display === 'flex';
+    var sid = inStore
+      ? document.getElementById('u-store-sidebar')
+      : document.getElementById('u-supply-sidebar');
+    if (sid) sid.classList.toggle('open');
+  }
+
+
+// ══════════════════════════
+//  SUPPLY INVENTORY (user view)
+// ══════════════════════════
+var _userInv = [];
+
+function loadUserInv() {
+  document.getElementById('invTableU').innerHTML = '<div class="loading"><div class="spinner"></div>Loading inventory…</div>';
+  google.script.run
+    .withSuccessHandler(function(data) {
+      _userInv = data;
+      // Populate category filter
+      var cats = [...new Set(data.map(function(i){ return i.category; }).filter(Boolean))].sort();
+      var sel = document.getElementById('invCatU');
+      sel.innerHTML = '<option value="">All Categories</option>';
+      cats.forEach(function(c){ sel.insertAdjacentHTML('beforeend','<option value="'+c+'">'+c+'</option>'); });
+      filterUserInv();
+    })
+    .withFailureHandler(function(e){
+      document.getElementById('invTableU').innerHTML = '<div style="text-align:center;padding:40px;color:var(--muted)">Could not load inventory: ' + e.message + '</div>';
+    })
+    .getUserInventory(TOKEN);
+}
+
+function filterUserInv() {
+  var q   = document.getElementById('invSearchU').value.toLowerCase();
+  var cat = document.getElementById('invCatU').value;
+  // Multi-token search like admin inventory
+  var tokens = q.split(/\s+/).filter(Boolean);
+  var d = _userInv.filter(function(i) {
+    var haystack = [i.category,i.item,i.type,i.description,i.size,i.sex,i.color].join(' ').toLowerCase();
+    var matchQ = tokens.every(function(t){ return haystack.indexOf(t) >= 0; });
+    var matchC = !cat || i.category === cat;
+    return matchQ && matchC;
+  });
+  if (!d.length) {
+    document.getElementById('invTableU').innerHTML = '<div style="text-align:center;padding:40px;color:var(--muted)">No items match.</div>';
+    return;
+  }
+
+  function _chip(lbl, val) {
+    return '<span style="background:rgba(22,32,50,0.8);border:1px solid var(--border);border-radius:4px;' +
+      'padding:2px 7px;font-size:10px;margin:2px 3px 2px 0;display:inline-flex;align-items:center;gap:4px">' +
+      '<span style="color:var(--muted);font-size:9px;text-transform:uppercase;letter-spacing:0.06em">' + lbl + '</span>' +
+      '<span style="color:var(--text);font-weight:600">' + val + '</span></span>';
+  }
+
+    // Pagination
+  var pgSz = Number(document.getElementById('invPageSizeU') && document.getElementById('invPageSizeU').value) || 25;
+  var totalPages = Math.ceil(d.length / pgSz);
+  if (invUPage > totalPages) invUPage = totalPages;
+  var start = (invUPage - 1) * pgSz;
+  var page  = d.slice(start, start + pgSz);
+
+  // Render pager
+  var pagerEl = document.getElementById('invUPager');
+  if (pagerEl) {
+    if (totalPages <= 1) {
+      pagerEl.innerHTML = '<span>' + d.length + ' items</span>';
+    } else {
+      var s = start + 1, e = Math.min(invUPage * pgSz, d.length);
+      var ph = '<span>' + s + '–' + e + ' of ' + d.length + '</span><div style="display:flex;gap:4px;margin-left:8px">';
+      ph += '<button onclick="invUPage=Math.max(1,invUPage-1);filterUserInv()" ' + (invUPage===1?'disabled':'') +
+        ' style="background:var(--panel);border:1px solid var(--border);color:var(--text);border-radius:4px;padding:3px 8px;cursor:pointer;font-size:12px">&lsaquo;</button>';
+      for (var p = 1; p <= totalPages; p++) {
+        if (p===1||p===totalPages||Math.abs(p-invUPage)<=1) {
+          var active = p === invUPage;
+          ph += '<button onclick="invUPage='+p+';filterUserInv()" style="background:'+(active?'var(--gold)':'var(--panel)')+
+            ';border:1px solid '+(active?'var(--gold)':'var(--border)')+';color:'+(active?'#0b1120':'var(--text)')+
+            ';border-radius:4px;padding:3px 8px;cursor:pointer;font-size:12px;font-weight:'+(active?700:400)+'">'+p+'</button>';
+        } else if (p===2||p===totalPages-1) {
+          ph += '<span style="padding:3px 4px;color:var(--muted)">…</span>';
+        }
+      }
+      ph += '<button onclick="invUPage=Math.min(totalPages,invUPage+1);filterUserInv()" ' + (invUPage===totalPages?'disabled':'') +
+        ' style="background:var(--panel);border:1px solid var(--border);color:var(--text);border-radius:4px;padding:3px 8px;cursor:pointer;font-size:12px">&rsaquo;</button></div>';
+      pagerEl.innerHTML = ph;
+    }
+  }
+
+  var html = '<table style="table-layout:fixed;width:100%">' +
+    '<colgroup><col style="width:30%"><col style="width:35%"><col style="width:20%"><col style="width:15%"></colgroup>' +
+    '<thead><tr>' +
+      '<th style="padding:8px 12px;text-align:left;font-size:10px;font-weight:700;letter-spacing:0.12em;text-transform:uppercase;color:var(--muted);border-bottom:1px solid var(--border)">Category / Item</th>' +
+      '<th style="padding:8px 12px;text-align:left;font-size:10px;font-weight:700;letter-spacing:0.12em;text-transform:uppercase;color:var(--muted);border-bottom:1px solid var(--border)">Type &amp; Description</th>' +
+      '<th style="padding:8px 12px;text-align:left;font-size:10px;font-weight:700;letter-spacing:0.12em;text-transform:uppercase;color:var(--muted);border-bottom:1px solid var(--border)">Attributes</th>' +
+      '<th style="padding:8px 12px;text-align:center;font-size:10px;font-weight:700;letter-spacing:0.12em;text-transform:uppercase;color:var(--muted);border-bottom:1px solid var(--border)">Available</th>' +
+    '</tr></thead><tbody>';
+
+  page.forEach(function(i) {
+    var avStyle = i.available <= 0 ? 'color:var(--red)' : i.available < 3 ? 'color:var(--amber)' : 'color:var(--green)';
+    var subline = '';
+    if (i.type && i.type !== 'N/A') subline += i.type;
+    if (i.description && i.description !== 'N/A') subline += (subline ? ' · ' : '') + i.description;
+
+    var chips = '';
+    if (i.size  && i.size  !== 'N/A') chips += _chip('Size',   i.size);
+    if (i.sex   && i.sex   !== 'N/A' && i.sex !== 'Both') chips += _chip('Gender', i.sex);
+    if (i.color && i.color !== 'N/A') chips += _chip('Color',  i.color);
+    if (!chips) chips = '<span style="color:var(--muted);font-size:11px">—</span>';
+
+    html += '<tr style="border-bottom:1px solid var(--border)">' +
+      '<td style="vertical-align:top;padding:10px 12px;overflow:hidden;min-width:0">' +
+        (i.service && i.service !== 'N/A' ? '<div style="font-size:10px;color:var(--muted);opacity:0.7;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;letter-spacing:0.04em;margin-bottom:3px">' + i.service + '</div>' : '') +
+        '<div style="font-size:11px;color:var(--subtle);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-bottom:4px">' + (i.category||'') + '</div>' +
+        '<div style="font-size:14px;font-weight:600;color:var(--text);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' + i.item + '</div>' +
+      '</td>' +
+      '<td style="vertical-align:top;padding:10px 12px">' +
+        (subline ? '<div style="font-size:12px;color:var(--subtle)">' + subline + '</div>' : '<span style="color:var(--muted);font-size:11px">—</span>') +
+      '</td>' +
+      '<td style="vertical-align:top;padding:10px 12px">' + chips + '</td>' +
+      '<td style="vertical-align:top;padding:10px 12px;text-align:center">' +
+        '<div style="font-size:20px;font-weight:700;' + avStyle + ';font-family:monospace">' + i.available + '</div>' +
+        '<div style="font-size:10px;color:var(--muted);margin-top:2px">in stock</div>' +
+      '</td>' +
+    '</tr>';
+  });
+  html += '</tbody></table>';
+  document.getElementById('invTableU').innerHTML = html;
+}
+
+// ══════════════════════════
+//  MY REQUESTS
+// ══════════════════════════
+function loadMyRequests() {
+  document.getElementById('myReqTable').innerHTML = '<div class="loading"><div class="spinner"></div>Loading…</div>';
+  google.script.run
+    .withSuccessHandler(function(data){ renderMyRequests(data); })
+    .withFailureHandler(function(e){
+      document.getElementById('myReqTable').innerHTML = '<div style="text-align:center;padding:40px;color:var(--muted)">Could not load requests: ' + e.message + '</div>';
+    })
+    .getMyRequests(TOKEN);
+}
+
+var invUPage = 1;
+var _myReqAll = [];
+var _myReqTab = 'active';
+
+function setMyReqTab(tab) {
+  _myReqTab = tab;
+  var aBtn = document.getElementById('myReqTabActive');
+  var hBtn = document.getElementById('myReqTabHistory');
+  if (aBtn) {
+    aBtn.style.borderBottomColor = tab === 'active'  ? 'var(--gold)' : 'transparent';
+    aBtn.style.color             = tab === 'active'  ? 'var(--gold)' : 'var(--muted)';
+    hBtn.style.borderBottomColor = tab === 'history' ? 'var(--gold)' : 'transparent';
+    hBtn.style.color             = tab === 'history' ? 'var(--gold)' : 'var(--muted)';
+  }
+  renderMyRequests(_myReqAll);
+}
+
+function renderMyRequests(data) {
+  _myReqAll = data;
+  var ACTIVE_STATUSES  = ['Pending', 'Acknowledged', 'In Progress'];
+  var HISTORY_STATUSES = ['Completed', 'Denied', 'Dismissed'];
+  var filtered = data.filter(function(r) {
+    var inActive  = ACTIVE_STATUSES.indexOf(r.status)  >= 0;
+    var inHistory = HISTORY_STATUSES.indexOf(r.status) >= 0 || !inActive;
+    return _myReqTab === 'active' ? inActive : inHistory;
+  });
+  if (!filtered.length) {
+    document.getElementById('myReqTable').innerHTML =
+      '<div style="text-align:center;padding:48px 16px">' +
+        '' +
+        '<div style="font-size:14px;color:var(--muted)">' + (_myReqTab === 'history' ? 'No past requests.' : 'No active requests.') + '</div>' +
+      '</div>';
+    return;
+  }
+  var data = filtered;
+  var html = '<div style="display:flex;flex-direction:column;gap:10px">';
+  data.forEach(function(r) {
+    var sc, sbg, dot;
+    if (r.status === 'Completed')        { sc='#2d8a5a'; sbg='rgba(45,138,90,0.12)';  dot='✓'; }
+    else if (r.status === 'Acknowledged'){ sc='#4a90d9'; sbg='rgba(74,144,217,0.12)'; dot='●'; }
+    else if (r.status === 'In Progress') { sc='#c9a84c'; sbg='rgba(201,168,76,0.12)'; dot='●'; }
+    else if (r.status === 'Denied' || r.status === 'Dismissed') { sc='#e05252'; sbg='rgba(224,82,82,0.18)'; dot='●'; }
+    else                                 { sc='#d4883a'; sbg='rgba(212,136,58,0.1)';  dot='◌'; }  // Pending
+    html +=
+      '<div style="background:var(--panel);border:1px solid var(--border);border-radius:10px;padding:16px 18px">' +
+        '<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px">' +
+          '<span style="font-size:11px;color:var(--muted)">' + r.date + '</span>' +
+          '<span style="font-size:12px;font-weight:700;padding:3px 10px;border-radius:20px;background:' + sbg + ';color:' + sc + '">' + dot + ' ' + r.status + '</span>' +
+        '</div>' +
+        '<p style="margin:0;font-size:13px;line-height:1.6;color:var(--text);white-space:pre-wrap">' + escHtml(r.description) + '</p>' +
+      '</div>';
+  });
+  html += '</div>';
+  document.getElementById('myReqTable').innerHTML = html;
+}
+
+function escHtml(s) {
+  return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+
+  function doLogout() {
+    demoStorage.removeItem('nrotc_token');
+    demoStorage.removeItem('nrotc_user');
+    TOKEN = '';
+    document.body.style.cssText = 'background:#0b1120;margin:0;display:flex;align-items:center;justify-content:center;height:100vh';
+    document.body.innerHTML = '<div style="color:#5a6a82;font-family:monospace;font-size:11px;letter-spacing:0.18em;text-transform:uppercase">Signing out…</div>';
+    try {
+      google.script.run
+        .withSuccessHandler(function() {
+          google.script.run
+            .withSuccessHandler(function(html) {
+              document.open(); document.write(html); document.close();
+            })
+            .withFailureHandler(function() { window.location.replace(window.location.href); })
+            .getLoginPageHtml();
+        })
+        .withFailureHandler(function() {
+          window.location.replace(window.location.href);
+        })
+        .logout(TOKEN);
+    } catch(e) {
+      window.location.replace(window.location.href);
+    }
+  }
+
+    loadHoldings();
+
+// ══════════════════════════
+//  SHIP STORE — USER JS
+// ══════════════════════════
+var _userStoreItems = [];
+var _cart           = [];  // [{itemId, item, size, price, qty}]
+var _storeSubTab    = 'shop';
+
+function setUserMode(mode) {
+  var supplyEl  = document.getElementById('u-supply-mode');
+  var storeEl   = document.getElementById('u-store-mode');
+  var supplyBtn = document.getElementById('u-mode-supply');
+  var storeBtn  = document.getElementById('u-mode-store');
+
+  supplyEl.style.display = 'none';
+  storeEl.style.display  = 'none';
+  [supplyBtn, storeBtn].forEach(function(b){ if(b) b.classList.remove('active'); });
+
+  if (mode === 'store') {
+    storeEl.style.display = 'flex';
+    if (storeBtn) storeBtn.classList.add('active');
+    dbg('setUserMode(store) — _userStoreItems.length=' + _userStoreItems.length);
+    if (!_userStoreItems.length) loadUserStore();
+
+  } else {
+    supplyEl.style.display = 'flex';
+    if (supplyBtn) supplyBtn.classList.add('active');
+  }
+}
+
+function setStoreSubTab(tab, el) {
+  _storeSubTab = tab;
+  document.getElementById('u-ss-shop').style.display      = tab === 'shop'      ? 'block' : 'none';
+  document.getElementById('u-ss-orders').style.display   = tab === 'orders'    ? 'block' : 'none';
+  document.getElementById('u-ss-preorders').style.display= tab === 'preorders' ? 'block' : 'none';
+  document.querySelectorAll('#u-store-sidebar .u-nav-item').forEach(function(n){ n.classList.remove('active'); });
+  if (el) el.classList.add('active');
+  else {
+    var navId = tab === 'shop' ? 'unav-ss-shop' : 'unav-ss-orders';
+    var nav = document.getElementById(navId);
+    if (nav) nav.classList.add('active');
+  }
+  if (tab === 'orders') loadMyStoreOrders();
+  if (tab === 'preorders' && !_userPreOrders.length) loadUserPreOrders();
+  // Close sidebar on mobile
+  document.querySelectorAll('.u-sidebar').forEach(function(s){ s.classList.remove('open'); });
+}
+
+
+function dbg(){}
+function loadUserStore() {
+  dbg('loadUserStore() called — calling getStoreItems…');
+  var grid = document.getElementById('u-store-grid');
+  if (grid) grid.innerHTML = '<div style="grid-column:1/-1;text-align:center;padding:40px;color:var(--muted)">Loading…</div>';
+  if (!TOKEN) { dbg('ERROR: No TOKEN found!', '#e05252'); return; }
+  google.script.run
+    .withSuccessHandler(function(data) {
+      dbg('getStoreItems success — ' + (data ? data.length : 'null') + ' items returned', '#3a9e6f');
+      _userStoreItems = data || [];
+      var sel = document.getElementById('u-store-cat');
+      if (sel) {
+        var cats = [...new Set(_userStoreItems.map(function(i){ return i.category; }).filter(Boolean))].sort();
+        sel.innerHTML = '<option value="">All Categories</option>';
+        cats.forEach(function(c){ sel.insertAdjacentHTML('beforeend','<option value="'+c+'">'+c+'</option>'); });
+      }
+      renderUserStore();
+    })
+    .withFailureHandler(function(e){
+      var msg = (e && e.message) ? e.message : String(e);
+      dbg('getStoreItems FAILED: ' + msg, '#e05252');
+      var grid2 = document.getElementById('u-store-grid');
+      if (grid2) grid2.innerHTML = '<div style="grid-column:1/-1;text-align:center;padding:40px;color:var(--red);font-size:13px">Server error: ' + msg + '</div>';
+    })
+    .getStoreItems(TOKEN);
+}
+
+function renderUserStore() {
+  var searchEl = document.getElementById('u-store-search');
+  var catEl    = document.getElementById('u-store-cat');
+  var q   = searchEl ? searchEl.value.toLowerCase() : '';
+  var cat = catEl    ? catEl.value : '';
+  var tokens = q.split(/\s+/).filter(Boolean);
+  var d = _userStoreItems.filter(function(i) {
+    var hay = [i.item,i.category,i.description,i.size,i.color].join(' ').toLowerCase();
+    var matchQ = tokens.every(function(t){ return hay.indexOf(t) >= 0; });
+    return matchQ && (!cat || i.category === cat);
+  });
+  var gridEl = document.getElementById('u-store-grid');
+  if (!d.length) {
+    if (gridEl) gridEl.innerHTML = '<div style="grid-column:1/-1;text-align:center;padding:40px;color:var(--muted)">' + (_userStoreItems.length ? 'No items match.' : 'No items in store yet.') + '</div>';
+    return;
+  }
+  var html = '';
+  d.forEach(function(i) {
+    var inCart = _cart.find(function(c){ return c.itemId === i.itemId; });
+    var stockCls = i.stock <= 0 ? 'color:var(--red)' : i.stock <= 3 ? 'color:var(--amber)' : 'color:var(--green)';
+    var imgUrls = (i.imageUrls && i.imageUrls.length) ? i.imageUrls : (i.imageUrl ? [i.imageUrl] : []);
+    var imgHtml;
+    if (imgUrls.length) {
+      var countBadge = imgUrls.length > 1
+        ? '<div style="position:absolute;bottom:6px;right:6px;background:rgba(0,0,0,0.55);color:#fff;font-size:10px;border-radius:4px;padding:2px 6px">1 / '+imgUrls.length+'</div>'
+        : '';
+      imgHtml = '<div style="position:relative;cursor:zoom-in" data-item-id="'+esc(i.itemId)+'" onclick="openImgGalleryById(this)">'+
+        '<img src="'+imgUrls[0]+'" style="width:100%;height:160px;object-fit:cover;display:block">'+
+        countBadge+
+      '</div>';
+    } else {
+      imgHtml = '<div style="width:100%;height:160px;background:var(--panel2);display:flex;align-items:center;justify-content:center;color:var(--muted);font-size:12px">No photo</div>';
+    }
+
+    html += '<div class="store-card">'+
+      imgHtml+
+      '<div class="store-card-body">'+
+        '<div class="store-card-title">'+(i.description || i.item)+'</div>'+
+        '<div class="store-card-sub">'+i.item+(i.size&&i.size!=='N/A'?' · '+i.size:'')+(i.color&&i.color!=='N/A'?' · '+i.color:'')+'</div>'+
+        '<div class="store-card-price">$'+Number(i.price).toFixed(2)+'</div>'+
+        '<div style="font-size:11px;'+stockCls+'">'+(i.stock > 0 ? i.stock+' in stock' : 'Out of stock')+'</div>'+
+      '</div>'+
+      '<div class="store-card-footer" style="flex-direction:column;gap:6px">'+
+        (function(){
+          var variants = i.variants && Object.keys(i.variants).length ? i.variants : null;
+          var availSizes = variants ? Object.keys(variants).filter(function(s){ return variants[s] > 0; }) : [];
+          var totalStock = i.stock;
+          if (i.stock <= 0 && !availSizes.length) {
+            return '<span style="font-size:12px;color:var(--muted)">Out of stock</span>';
+          }
+          var sizeHtml = '';
+          if (variants && Object.keys(variants).length) {
+            sizeHtml = '<select id="size-'+esc(i.itemId)+'" onchange="updateCardCartBtn(\''+esc(i.itemId)+'\')" '+
+              'style="width:100%;background:var(--panel);border:1px solid var(--border);color:var(--text);padding:6px 10px;border-radius:6px;font-size:12px;font-family:var(--sans);outline:none">'+
+              '<option value="">Select size…</option>'+
+              Object.keys(variants).map(function(s){
+                var qty = variants[s];
+                return '<option value="'+esc(s)+'" '+(qty<=0?'disabled':'')+'>'+esc(s)+' ('+qty+' left)</option>';
+              }).join('')+
+            '</select>';
+          }
+          var inCartItem = _cart.find(function(c){ return c.itemId === i.itemId; });
+          var btnHtml = inCartItem
+            ? '<button onclick="removeFromCart(\''+esc(i.itemId)+'\')" style="flex:1;background:rgba(224,82,82,0.12);border:1px solid rgba(224,82,82,0.3);color:var(--red);border-radius:6px;padding:7px;font-size:12px;font-weight:600;cursor:pointer;font-family:var(--sans)">✕ Remove</button>'
+            : '<button id="addbtn-'+esc(i.itemId)+'" onclick="addToCartWithSize(\''+esc(i.itemId)+'\')" style="flex:1;background:var(--gold);border:none;color:#0b1120;border-radius:6px;padding:7px;font-size:12px;font-weight:600;cursor:pointer;font-family:var(--sans)">+ Add to Cart</button>';
+          return sizeHtml + '<div style="display:flex;gap:6px;width:100%">' + btnHtml + '</div>';
+        })()+
+      '</div>'+
+    '</div>';
+  });
+  var gridFinal = document.getElementById('u-store-grid');
+  if (gridFinal) {
+    gridFinal.innerHTML = html;
+    dbg('renderUserStore complete — ' + d.length + ' cards rendered', '#3a9e6f');
+  } else {
+    dbg('ERROR: u-store-grid not found when rendering!', '#e05252');
+  }
+}
+
+function addToCart(itemId) {
+  var item = _userStoreItems.find(function(i){ return i.itemId === itemId; });
+  if (!item) return;
+  var existing = _cart.find(function(c){ return c.itemId === itemId; });
+  var currentQty = existing ? existing.qty : 0;
+  if (currentQty >= item.stock) {
+    showToast('Only ' + item.stock + ' in stock', 'error'); return;
+  }
+  if (existing) { existing.qty++; }
+  else { _cart.push({ itemId: item.itemId, item: item.item, size: item.size, price: item.price, qty: 1 }); }
+  updateCartBar();
+  renderUserStore();
+  showToast(item.item + ' added to cart', 'success');
+}
+
+function removeFromCart(itemId) {
+  _cart = _cart.filter(function(c){ return c.itemId !== itemId; });
+  updateCartBar();
+  renderUserStore();
+}
+
+function clearCart() {
+  _cart = [];
+  updateCartBar();
+  renderUserStore();
+}
+
+function updateCartBar() {
+  var cartEl     = document.getElementById('u-sidebar-cart');
+  var emptyEl    = document.getElementById('u-sidebar-cart-empty');
+  var itemsEl    = document.getElementById('u-sidebar-cart-items');
+  var totalEl    = document.getElementById('u-sidebar-cart-total');
+  if (!cartEl) return;
+
+  // Update cart badge on hamburger
+  var badge = document.getElementById('u-cart-badge');
+  if (badge) {
+    var totalQty = _cart.reduce(function(s,c){ return s + c.qty; }, 0);
+    if (totalQty > 0) { badge.textContent = totalQty; badge.style.display = 'block'; }
+    else { badge.style.display = 'none'; }
+  }
+
+  if (!_cart.length) {
+    cartEl.style.display  = 'none';
+    if (emptyEl) emptyEl.style.display = 'block';
+    return;
+  }
+  cartEl.style.display  = 'flex';
+  if (emptyEl) emptyEl.style.display = 'none';
+
+  var total = _cart.reduce(function(s,c){ return s + c.price*c.qty; }, 0);
+  if (totalEl) totalEl.textContent = 'Total: $' + total.toFixed(2);
+
+  if (itemsEl) {
+    itemsEl.innerHTML = _cart.map(function(c){
+      return '<div style="display:flex;align-items:center;gap:6px;padding:5px 8px;border-bottom:1px solid var(--border);font-size:12px">' +
+        '<div style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--text)">' + c.item + (c.size && c.size !== 'N/A' ? ' (' + c.size + ')' : '') + '</div>' +
+        '<div style="display:flex;align-items:center;gap:4px;flex-shrink:0">' +
+          '<button onclick="changeCartQty(this.dataset.id,-1)" data-id="'+c.itemId+'" style="background:var(--panel2);border:1px solid var(--border);color:var(--text);border-radius:3px;width:18px;height:18px;cursor:pointer;font-size:12px;line-height:1;padding:0">-</button>' +
+          '<span style="font-family:var(--mono);min-width:14px;text-align:center">'+c.qty+'</span>' +
+          '<button onclick="changeCartQty(this.dataset.id,1)" data-id="'+c.itemId+'" style="background:var(--panel2);border:1px solid var(--border);color:var(--text);border-radius:3px;width:18px;height:18px;cursor:pointer;font-size:12px;line-height:1;padding:0">+</button>' +
+          '<button onclick="removeFromCart(this.dataset.id)" data-id="'+c.itemId+'" style="background:none;border:none;color:var(--muted);cursor:pointer;font-size:12px;padding:0 2px">x</button>' +
+        '</div>' +
+      '</div>';
+    }).join('');
+  }
+}
+
+function openCartModal() {
+  var modal = document.getElementById('u-cart-modal');
+  var total = _cart.reduce(function(s,c){ return s+c.price*c.qty; },0);
+  var html = '';
+  _cart.forEach(function(c){
+    html += '<div style="display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--border);font-size:13px">'+
+      '<span>'+c.item+(c.size&&c.size!=='N/A'?' ('+c.size+')':'')+'</span>'+
+      '<div style="display:flex;align-items:center;gap:10px">'+
+        '<span style="font-family:var(--mono)">$'+c.price.toFixed(2)+'</span>'+
+        '<div style="display:flex;align-items:center;gap:6px">'+
+          '<button onclick="changeCartQty(\''+c.itemId+'\',-1)" style="background:var(--panel2);border:1px solid var(--border);color:var(--text);border-radius:4px;width:22px;height:22px;cursor:pointer;font-size:14px;line-height:1">−</button>'+
+          '<span style="min-width:16px;text-align:center;font-family:var(--mono)">'+c.qty+'</span>'+
+          '<button onclick="changeCartQty(\''+c.itemId+'\',1)" style="background:var(--panel2);border:1px solid var(--border);color:var(--text);border-radius:4px;width:22px;height:22px;cursor:pointer;font-size:14px;line-height:1">+</button>'+
+        '</div>'+
+        '<button onclick="removeFromCart(\''+c.itemId+'\');openCartModal()" style="background:none;border:none;color:var(--muted);cursor:pointer;font-size:14px">✕</button>'+
+      '</div>'+
+    '</div>';
+  });
+  document.getElementById('u-cart-items').innerHTML = html;
+  document.getElementById('u-cart-total').textContent = 'Total: $'+total.toFixed(2);
+  modal.style.display = 'flex';
+}
+
+function closeCartModal() {
+  document.getElementById('u-cart-modal').style.display = 'none';
+}
+
+function changeCartQty(itemId, delta) {
+  var cartItem = _cart.find(function(x){ return x.itemId === itemId; });
+  if (!cartItem) return;
+  if (delta > 0) {
+    var storeItem = _userStoreItems.find(function(i){ return i.itemId === itemId; });
+    if (storeItem) {
+      var variants = storeItem.variants && Object.keys(storeItem.variants).length ? storeItem.variants : null;
+      var limit = variants && cartItem.size && variants[cartItem.size] !== undefined
+        ? Number(variants[cartItem.size])
+        : storeItem.stock;
+      if (cartItem.qty >= limit) {
+        showToast('Only ' + limit + ' in stock' + (cartItem.size ? ' in size ' + cartItem.size : ''), 'error');
+        return;
+      }
+    }
+  }
+  cartItem.qty += delta;
+  if (cartItem.qty <= 0) _cart = _cart.filter(function(x){ return x.itemId !== itemId; });
+  updateCartBar();
+  renderUserStore();
+}
+
+function submitCartOrder() {
+  if (!_cart.length) { toast('Cart is empty','error'); return; }
+  var noteEl = document.getElementById('u-sidebar-cart-note'); var note = noteEl ? noteEl.value.trim() : '';
+  showLoading('Submitting order…');
+  var items = _cart.map(function(c){ return { itemId:c.itemId, item:c.item, size:c.size, price:c.price, qty:c.qty }; });
+  google.script.run
+    .withSuccessHandler(function(res){
+      hideLoading();
+      if (!res.ok){ showToast('Error: '+(res.error||''),'error'); return; }
+      _cart = [];
+      updateCartBar();
+      // Refresh catalog so stock counts reflect the submitted order
+      _userStoreItems = [];
+      loadUserStore();
+      var noteEl = document.getElementById('u-sidebar-cart-note');
+      if (noteEl) noteEl.value = '';
+      showToast('Order submitted. The Supply Officer will reach out to you shortly.', 'success', 7000);
+      setStoreSubTab('orders');
+    })
+    .withFailureHandler(function(e){ hideLoading(); toast(e.message,'error'); })
+    .submitStoreOrder(TOKEN, items, note);
+}
+
+function loadMyStoreOrders() {
+  document.getElementById('u-my-orders').innerHTML = '<div style="text-align:center;padding:40px;color:var(--muted)">Loading…</div>';
+  google.script.run
+    .withSuccessHandler(function(data){ renderMyStoreOrders(data); })
+    .withFailureHandler(function(e){ toast(e.message,'error'); })
+    .getMyStoreOrders(TOKEN);
+}
+
+function renderMyStoreOrders(orders) {
+  if (!orders.length) {
+    document.getElementById('u-my-orders').innerHTML = '<div style="text-align:center;padding:48px 16px"><div style="font-size:14px;color:var(--muted)">No orders yet.</div></div>';
+    return;
+  }
+  var statusColor = { Pending:'var(--amber)', Acknowledged:'#4a90d9', Completed:'var(--green)', Cancelled:'var(--red)' };
+  var html = '';
+  orders.forEach(function(o) {
+    var sc   = statusColor[o.status] || 'var(--subtle)';
+    var paid = o.paid
+      ? '<span style="color:var(--green);font-size:12px;font-weight:600">✓ Paid</span>'
+      : '<span style="color:var(--amber);font-size:12px">Payment pending</span>';
+    var sourceBadge = o.inPerson
+      ? '<span style="font-size:10px;font-weight:700;background:rgba(138,154,181,0.15);color:var(--subtle);border-radius:4px;padding:2px 6px;margin-left:6px">IN PERSON</span>'
+      : '';
+    html += '<div style="background:var(--panel);border:1px solid var(--border);border-radius:10px;padding:16px;margin-bottom:12px">'+
+      '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;flex-wrap:wrap;gap:6px">'+
+        '<div style="display:flex;align-items:center;flex-wrap:wrap;gap:4px">'+
+          '<span style="font-family:var(--mono);font-size:11px;color:var(--gold)">'+o.orderId+'</span>'+
+          sourceBadge+
+          '<span style="font-size:11px;color:var(--muted);margin-left:6px">'+o.date+'</span>'+
+        '</div>'+
+        '<div style="display:flex;gap:10px;align-items:center">'+paid+'<span style="color:'+sc+';font-size:12px;font-weight:600">'+o.status+'</span></div>'+
+      '</div>'+
+      (o.items||[]).map(function(it){
+        return '<div style="display:flex;justify-content:space-between;font-size:13px;padding:4px 0;border-bottom:1px solid var(--border)">'+
+          '<span>'+it.item+(it.size&&it.size!=='N/A'?' ('+it.size+')':'')+'</span>'+
+          '<span style="font-family:var(--mono)">×'+it.qty+' — $'+(it.price*it.qty).toFixed(2)+'</span>'+
+        '</div>';
+      }).join('')+
+      '<div style="text-align:right;font-weight:700;font-family:var(--mono);margin-top:8px">$'+Number(o.total).toFixed(2)+'</div>'+
+      (o.paymentNote ? '<div style="font-size:11px;color:var(--muted);margin-top:6px">'+o.paymentNote+'</div>' : '')+
+    '</div>';
+  });
+  document.getElementById('u-my-orders').innerHTML = html;
+}
+
+
+
+
+var _gallery = { urls: [], idx: 0 };
+
+
+function openImgGalleryById(el) {
+  var itemId = el.dataset.itemId;
+  var item   = _userStoreItems.find(function(i){ return i.itemId === itemId; });
+  if (!item) return;
+  var urls = (item.imageUrls && item.imageUrls.length) ? item.imageUrls : (item.imageUrl ? [item.imageUrl] : []);
+  openImgGallery(urls, 0, item.item);
+}
+
+function openImgGallery(urls, startIdx, label) {
+  _gallery.urls  = urls;
+  _gallery.idx   = startIdx || 0;
+  _gallery.label = label || '';
+  _renderGallery();
+  document.getElementById('u-img-modal').style.display = 'flex';
+}
+
+function openImgPreview(el) {
+  // Single-image fallback
+  openImgGallery([el.dataset.src || el.src], 0, el.dataset.label || '');
+}
+
+function _renderGallery() {
+  var urls  = _gallery.urls;
+  var idx   = _gallery.idx;
+  document.getElementById('u-img-label').textContent = _gallery.label + (urls.length > 1 ? '  (' + (idx+1) + ' / ' + urls.length + ')' : '');
+  document.getElementById('u-img-src').src = urls[idx] || '';
+  var prevBtn = document.getElementById('u-gallery-prev');
+  var nextBtn = document.getElementById('u-gallery-next');
+  var show = urls.length > 1;
+  if (prevBtn) { prevBtn.style.display = show ? 'flex' : 'none'; prevBtn.style.opacity = idx === 0 ? '0.4' : '1'; prevBtn.style.left = '8px'; }
+  if (nextBtn) { nextBtn.style.display = show ? 'flex' : 'none'; nextBtn.style.opacity = idx === urls.length-1 ? '0.4' : '1'; nextBtn.style.right = '8px'; }
+}
+
+function galleryPrev() { if (_gallery.idx > 0) { _gallery.idx--; _renderGallery(); } }
+function galleryNext() { if (_gallery.idx < _gallery.urls.length - 1) { _gallery.idx++; _renderGallery(); } }
+
+
+document.addEventListener('click', function(e) {
+  var modal = document.getElementById('u-img-modal');
+  if (modal && e.target === modal) modal.style.display = 'none';
+});
+
+
+function showLoading(msg) {
+  var el = document.getElementById('u-loading');
+  if (!el) {
+    el = document.createElement('div');
+    el.id = 'u-loading';
+    el.style.cssText = 'position:fixed;inset:0;background:rgba(11,17,32,0.6);z-index:9999;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:12px';
+    el.innerHTML = '<div style="width:32px;height:32px;border:3px solid rgba(201,168,76,0.2);border-top-color:#c9a84c;border-radius:50%;animation:spin 0.7s linear infinite"></div>' +
+      '<div id="u-loading-msg" style="font-family:monospace;font-size:11px;letter-spacing:0.15em;text-transform:uppercase;color:#8a9ab5">' + (msg || 'Processing...') + '</div>';
+    document.body.appendChild(el);
+  } else {
+    el.style.display = 'flex';
+    var msgEl = document.getElementById('u-loading-msg');
+    if (msgEl) msgEl.textContent = msg || 'Processing...';
+  }
+}
+function hideLoading() {
+  var el = document.getElementById('u-loading');
+  if (el) el.style.display = 'none';
+}
+
+
+// ══════════════════════════
+//  ROLE-BASED INIT
+// ══════════════════════════
+
+
+// ══════════════════════════
+//  STORE MANAGEMENT (for Ship Store role)
+// ══════════════════════════
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+function toast(msg, type, dur) {
+  var ms = dur || 4000;
+  var el = document.createElement('div');
+  el.className = 'toast-item ' + (type || '');
+  el.textContent = msg;
+  var container = document.getElementById('toast');
+  if (container) { container.appendChild(el); setTimeout(function(){ if(el.parentNode) el.remove(); }, ms); }
+}
+function showToast(msg, type, dur) { toast(msg, type, dur); }
+
+function addToCartWithSize(itemId) {
+  var item = _userStoreItems.find(function(i){ return i.itemId === itemId; });
+  if (!item) return;
+  var variants = item.variants && Object.keys(item.variants).length ? item.variants : null;
+  var selectedSize = '';
+  if (variants) {
+    var selEl = document.getElementById('size-' + itemId);
+    if (!selEl || !selEl.value) { showToast('Please select a size', 'error'); return; }
+    selectedSize = selEl.value;
+    var availQty = variants[selectedSize] || 0;
+    var inCartQty = _cart.filter(function(c){ return c.itemId===itemId && c.size===selectedSize; })
+                         .reduce(function(s,c){ return s+c.qty; }, 0);
+    if (inCartQty >= availQty) { showToast('Only '+availQty+' left in size '+selectedSize, 'error'); return; }
+  } else {
+    var existing = _cart.find(function(c){ return c.itemId === itemId; });
+    if (existing && existing.qty >= item.stock) { showToast('Only '+item.stock+' in stock', 'error'); return; }
+  }
+  var existing2 = _cart.find(function(c){ return c.itemId===itemId && (c.size||'')===(selectedSize||''); });
+  if (existing2) { existing2.qty++; }
+  else { _cart.push({ itemId:item.itemId, item:item.item, description:item.description||'', size:selectedSize||item.size, price:item.price, qty:1 }); }
+  updateCartBar();
+  renderUserStore();
+  showToast(item.item + (selectedSize?' ('+selectedSize+')':'') + ' added to cart', 'success');
+}
+
+function updateCardCartBtn(itemId) {
+  // Placeholder - renderUserStore handles re-render on size change if needed
+}
+
+function openRequestModal() {
+  var desc = document.getElementById('u-req-desc');
+  if (desc) desc.value = '';
+  openModal('u-req-modal');
+}
+
+function submitRequest() {
+  var desc = (document.getElementById('u-req-desc').value || '').trim();
+  if (!desc) { showToast('Please describe your request', 'error'); return; }
+  showLoading('Submitting…');
+  google.script.run
+    .withSuccessHandler(function(res) {
+      hideLoading();
+      if (!res || !res.ok) { showToast('Error submitting request', 'error'); return; }
+      closeModal('u-req-modal');
+      showToast('Request submitted!', 'success');
+      // Switch to My Requests tab so user sees their submission
+      switchView('myrequests', document.getElementById('unav-myrequests'));
+    })
+    .withFailureHandler(function(e) { hideLoading(); showToast(e.message, 'error'); })
+    .submitRequest(TOKEN, desc);
+}
+
+function openModal(id) {
+  var el = document.getElementById(id);
+  if (el) el.classList.add('open');
+}
+function closeModal(id) {
+  var el = document.getElementById(id);
+  if (el) el.classList.remove('open');
+}
+// Close modal on backdrop click
+document.addEventListener('click', function(e) {
+  if (e.target.classList.contains('modal-bg')) e.target.classList.remove('open');
+});
+
+function openChangePwModal() {
+  ['cpCurrent','cpNew','cpConfirm'].forEach(function(id){
+    var el = document.getElementById(id); if(el) el.value = '';
+  });
+  openModal('changePwModal');
+}
+
+function doChangePassword() {
+  var cur  = (document.getElementById('cpCurrent').value || '').trim();
+  var nw   = (document.getElementById('cpNew').value     || '').trim();
+  var conf = (document.getElementById('cpConfirm').value || '').trim();
+  if (!cur)              { showToast('Enter your current password', 'error'); return; }
+  if (nw.length < 6)    { showToast('New password must be at least 6 characters', 'error'); return; }
+  if (nw !== conf)       { showToast('New passwords do not match', 'error'); return; }
+  showLoading('Changing password…');
+  google.script.run
+    .withSuccessHandler(function(res) {
+      hideLoading();
+      if (!res.ok) { showToast(res.error || 'Error', 'error'); return; }
+      closeModal('changePwModal');
+      showToast('Password changed successfully!', 'success');
+    })
+    .withFailureHandler(function(e) { hideLoading(); showToast(e.message, 'error'); })
+    .changePassword(TOKEN, cur, nw);
+}
+
+// ══════════════════════════
+//  PRE-ORDERS USER BROWSE
+// ══════════════════════════
+var _userPreOrders = [];
+
+function loadUserPreOrders() {
+  var el = document.getElementById('u-preorders-grid');
+  if (el) el.innerHTML = '<div class="loading"><div class="spinner"></div>Loading…</div>';
+  google.script.run
+    .withSuccessHandler(function(data){
+      _userPreOrders = data || [];
+      renderUserPreOrders();
+    })
+    .withFailureHandler(function(e){
+      var el2 = document.getElementById('u-preorders-grid');
+      if (el2) el2.innerHTML = '<div style="text-align:center;padding:40px;color:var(--red)">Error: ' + (e.message||e) + '</div>';
+    })
+    .getPreOrders(TOKEN);
+}
+
+function renderUserPreOrders() {
+  var el = document.getElementById('u-preorders-grid');
+  if (!el) return;
+  if (!_userPreOrders.length) {
+    el.innerHTML = '<div style="text-align:center;padding:48px;color:var(--muted)">No pre-orders open right now.</div>';
+    return;
+  }
+  el.innerHTML = _userPreOrders.map(function(po) {
+    var totalVotes = po.totalVotes || 0;
+    var optHtml = (po.options||[]).map(function(o) {
+      var pct    = totalVotes ? Math.round((o.votes||0)/totalVotes*100) : 0;
+      var isVoted = po.myVote === o.label;
+      return '<button data-poid="'+esc(po.itemId)+'" data-opt="'+esc(o.label)+'" onclick="castVote(this.dataset.poid, this.dataset.opt)" ' +
+        'style="width:100%;display:flex;align-items:center;gap:10px;padding:10px 14px;border-radius:8px;cursor:pointer;font-family:var(--sans);font-size:13px;' +
+        'background:'+(isVoted?'rgba(201,168,76,0.15)':'var(--panel2)')+';' +
+        'border:1px solid '+(isVoted?'var(--gold)':'var(--border)')+';' +
+        'color:'+(isVoted?'var(--gold)':'var(--text)')+';margin-bottom:6px">' +
+        '<span style="font-weight:700;min-width:40px">' + esc(o.label) + '</span>' +
+        '<div style="flex:1;height:6px;background:var(--border);border-radius:3px;overflow:hidden">' +
+          '<div style="width:'+pct+'%;height:100%;background:'+(isVoted?'var(--gold)':'var(--subtle)')+';border-radius:3px"></div>' +
+        '</div>' +
+        '<span style="font-family:var(--mono);font-size:11px;color:var(--muted);min-width:60px;text-align:right">'+( o.votes||0)+' ('+pct+'%)</span>' +
+        (isVoted ? '<span style="color:var(--gold);font-size:12px">✓</span>' : '<span style="width:12px"></span>') +
+      '</button>';
+    }).join('');
+    var poUrls = (po.imageFileId||'').split(',').filter(Boolean).map(function(fid){ return './disabled-demo-image/'+fid; });
+    if (!poUrls.length && po.imageUrl) poUrls = [po.imageUrl];
+    var poImgBlock = '';
+    if (poUrls.length) {
+      var countBadge = poUrls.length > 1 ? '<div style="position:absolute;bottom:6px;right:6px;background:rgba(0,0,0,0.55);color:#fff;font-size:10px;border-radius:4px;padding:2px 6px">1 / '+poUrls.length+'</div>' : '';
+      poImgBlock = '<div style="position:relative;cursor:zoom-in" data-po-id="'+esc(po.itemId)+'" onclick="openPoGallery(this)">' +
+        '<img src="'+poUrls[0]+'" style="width:100%;height:180px;object-fit:cover;display:block">' + countBadge + '</div>';
+    }
+    return '<div class="card">' +
+      poImgBlock +
+      '<div class="card-body">' +
+        '<div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:8px">' +
+          '<div>' +
+            '<div style="font-weight:600;font-size:15px">' + esc(po.title) + '</div>' +
+            '<div style="font-size:11px;color:var(--muted);margin-top:2px">' + esc(po.category) +
+              (po.deadline ? ' · Closes ' + po.deadline : '') + ' · ' + totalVotes + ' vote'+(totalVotes!==1?'s':'') +
+            '</div>' +
+          '</div>' +
+          (po.myVote ? '<span style="font-size:11px;color:var(--gold);font-weight:600">Voted: '+esc(po.myVote)+'</span>' : '') +
+        '</div>' +
+        (po.description ? '<p style="font-size:13px;color:var(--subtle);margin-bottom:10px">' + esc(po.description) + '</p>' : '') +
+        optHtml +
+      '</div>' +
+    '</div>';
+  }).join('');
+}
+
+function castVote(itemId, optionLabel) {
+  var po = _userPreOrders.find(function(p){ return p.itemId === itemId; });
+  if (!po) return;
+  var prev = po.myVote;
+  // Toggle vote
+  var newVote = (prev === optionLabel) ? null : optionLabel;
+  // Optimistic update
+  if (prev) {
+    var prevOpt = (po.options||[]).find(function(o){ return o.label===prev; });
+    if (prevOpt) prevOpt.votes = Math.max(0,(prevOpt.votes||0)-1);
+    po.totalVotes = Math.max(0,(po.totalVotes||0)-1);
+  }
+  if (newVote) {
+    var newOpt = (po.options||[]).find(function(o){ return o.label===newVote; });
+    if (newOpt) newOpt.votes = (newOpt.votes||0)+1;
+    po.totalVotes = (po.totalVotes||0)+1;
+  }
+  po.myVote = newVote;
+  renderUserPreOrders();
+  google.script.run
+    .withSuccessHandler(function(res){
+      if (!res.ok) { showToast('Error: '+(res.error||''),'error'); loadUserPreOrders(); }
+    })
+    .withFailureHandler(function(e){ showToast(e.message,'error'); loadUserPreOrders(); })
+    .votePreOrder(TOKEN, itemId, newVote || '');
+}
+
+function openPoGallery(el) {
+  var itemId = el.dataset.poId;
+  var po = _userPreOrders.find(function(p){ return p.itemId === itemId; });
+  if (!po) return;
+  var urls = (po.imageFileId||'').split(',').filter(Boolean).map(function(fid){ return './disabled-demo-image/'+fid; });
+  if (!urls.length && po.imageUrl) urls = [po.imageUrl];
+  openImgGallery(urls, 0, po.title);
+}
+
+function showFinanceForm() {
+    document.getElementById('reimbursementForm').style.display = 'none';
+    document.getElementById('budgetForm').style.display = 'none';
+    document.getElementById('bankForm').style.display = 'none';
+    
+    var action = document.getElementById('financeAction').value;
+    if (action === 'reimbursement') document.getElementById('reimbursementForm').style.display = 'block';
+    if (action === 'budget') document.getElementById('budgetForm').style.display = 'block';
+    if (action === 'bank') document.getElementById('bankForm').style.display = 'block';
+  }
+
+  function submitFinance(type) {
+    // Automatically pulling the logged-in user's name from your existing variables
+    var userName = USER.lastName ? USER.lastName + ', ' + (USER.firstName || '') : (USER.firstName || 'Unknown');
+    var data = { type: type, name: userName };
+    
+    if (type === 'reimbursement') {
+      data.amount = document.getElementById('reimbAmount').value;
+      data.desc = document.getElementById('reimbDesc').value;
+      if (!data.amount || !data.desc) return alert("Please fill out all fields.");
+    } else if (type === 'budget') {
+      data.event = document.getElementById('budgetEvent').value;
+      data.amount = document.getElementById('budgetAmount').value;
+      data.justification = document.getElementById('budgetJustification').value;
+      if (!data.event || !data.amount) return alert("Please fill out event and amount.");
+    }
+
+    // You can replace this alert with your toast notification if you prefer
+    google.script.run.withSuccessHandler(function() {
+      alert('Request submitted successfully!');
+      document.getElementById('financeAction').value = '';
+      showFinanceForm(); 
+    }).processFinanceSubmission(data);
+  }
+  
+</script>
+  </div><!-- /u-content -->
+</div><!-- /u-layout -->
+</div><!-- /u-supply-mode -->
+
+<!-- ══ SHIP STORE ══ -->
+<div id="u-store-mode">
+<div class="u-layout">
+  <!-- Store Sidebar -->
+  <div class="u-sidebar" id="u-store-sidebar" style="width:240px;display:flex;flex-direction:column">
+    <div class="u-sidebar-label">Ship Store</div>
+    <div class="u-nav-item active" id="unav-ss-shop" onclick="setStoreSubTab('shop',this)">
+      <span class="icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 0 1-8 0"/></svg></span>
+      Browse Store
+    </div>
+    <div class="u-nav-item" id="unav-ss-orders" onclick="setStoreSubTab('orders',this)">
+      <span class="icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><polyline points="3 6 4 7 6 5"/><polyline points="3 12 4 13 6 11"/><polyline points="3 18 4 19 6 17"/></svg></span>
+      My Orders
+    </div>
+    <div class="u-nav-item" id="unav-ss-preorders" onclick="setStoreSubTab('preorders',this)">
+      <span class="icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg></span>
+      Pre-Orders
+    </div>
+
+    <!-- ── Cart in sidebar ── -->
+    <div id="u-sidebar-cart" style="display:none;flex-direction:column;flex:1;min-height:0;border-top:1px solid var(--border);margin-top:8px">
+      <div style="padding:12px 16px 6px;font-size:10px;font-weight:700;letter-spacing:0.12em;text-transform:uppercase;color:var(--muted)">Cart</div>
+      <div id="u-sidebar-cart-items" style="flex:1;overflow-y:auto;padding:0 8px;min-height:0"></div>
+      <div style="padding:10px 16px;border-top:1px solid var(--border)">
+        <div id="u-sidebar-cart-total" style="font-size:13px;font-weight:700;font-family:var(--mono);color:var(--gold);margin-bottom:10px;text-align:right"></div>
+        <input id="u-sidebar-cart-note" placeholder="Payment note…"
+          style="width:100%;background:var(--panel2);border:1px solid var(--border);color:var(--text);padding:7px 10px;border-radius:6px;font-size:12px;font-family:var(--sans);outline:none;margin-bottom:8px;box-sizing:border-box">
+        <div style="display:flex;gap:6px">
+          <button onclick="clearCart()" style="flex:1;background:transparent;border:1px solid var(--border);color:var(--subtle);border-radius:6px;padding:7px 0;font-size:12px;font-weight:600;cursor:pointer;font-family:var(--sans)">Clear</button>
+          <button onclick="submitCartOrder()" style="flex:2;background:var(--gold);border:none;color:#0b1120;border-radius:6px;padding:7px 0;font-size:12px;font-weight:600;cursor:pointer;font-family:var(--sans)">Submit Order</button>
+        </div>
+        <div style="font-size:10px;color:var(--muted);margin-top:6px;text-align:center;padding-bottom:20px">Payment details</div>
+      </div>
+    </div>
+    <div id="u-sidebar-cart-empty" style="padding:16px;font-size:12px;color:var(--muted);text-align:center;border-top:1px solid var(--border);margin-top:8px">Cart is empty</div>
+  </div>
+  <!-- Store Content -->
+  <div class="u-content">
+
+  <!-- Browse -->
+  <div id="u-ss-shop" style="display:block">
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:4px">
+      <input id="u-store-search" placeholder="Search items…" oninput="renderUserStore()"
+        style="flex:1;min-width:160px;background:var(--panel);border:1px solid var(--border);color:var(--text);padding:9px 12px;border-radius:8px;font-size:13px;font-family:var(--sans);outline:none">
+      <select id="u-store-cat" onchange="renderUserStore()"
+        style="width:160px;background:var(--panel);border:1px solid var(--border);color:var(--text);padding:9px 12px;border-radius:8px;font-size:13px;font-family:var(--sans);outline:none">
+        <option value="">All Categories</option>
+      </select>
+    </div>
+    <div class="store-grid" id="u-store-grid"><div style="grid-column:1/-1;text-align:center;padding:40px;color:var(--muted)">Loading…</div></div>
+  </div>
+
+  <!-- My Orders -->
+  <div id="u-ss-orders" style="padding:16px;display:none">
+    <div id="u-my-orders"><div style="text-align:center;padding:40px;color:var(--muted)">Loading…</div></div>
+  </div>
+
+  <!-- Pre-Orders Browse -->
+  <div id="u-ss-preorders" style="display:none">
+    <div style="margin-bottom:14px">
+      <h2 style="font-size:18px;margin-bottom:4px">Pre-Orders &amp; Interest</h2>
+      <p style="font-size:13px;color:var(--muted)">Vote on upcoming items to help us plan inventory</p>
+    </div>
+    <div id="u-preorders-grid" style="display:flex;flex-direction:column;gap:14px">
+      <div class="loading"><div class="spinner"></div>Loading…</div>
+    </div>
+  </div>
+</div><!-- /u-content -->
+</div><!-- /u-layout -->
+</div><!-- /u-store-mode -->
+
+
+<!-- Cart modal -->
+<div id="u-cart-modal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.6);z-index:1000;align-items:center;justify-content:center;padding:16px">
+  <div style="background:var(--panel);border:1px solid var(--border);border-radius:12px;padding:24px;width:480px;max-width:100%;max-height:90vh;overflow-y:auto">
+    <h3 style="margin-bottom:16px">Review Your Order</h3>
+    <div id="u-cart-items" style="margin-bottom:16px"></div>
+    <div id="u-cart-total" style="text-align:right;font-size:16px;font-weight:700;font-family:var(--mono);margin-bottom:16px"></div>
+    <div style="margin-bottom:16px">
+      <label style="font-size:11px;font-weight:600;letter-spacing:0.08em;text-transform:uppercase;color:var(--muted);display:block;margin-bottom:6px">Payment Note <span style="font-weight:400;text-transform:none">(optional)</span></label>
+      <input id="u-cart-note" placeholder="e.g. Zelle sent to 555-867-5309 at 3:00pm"
+        style="width:100%;background:var(--panel2);border:1px solid var(--border);color:var(--text);padding:9px 12px;border-radius:8px;font-size:13px;font-family:var(--sans);outline:none">
+      <div style="font-size:11px;color:var(--muted);margin-top:5px">Include your Zelle confirmation so the Supply Officer can verify quickly.</div>
+    </div>
+    <div style="display:flex;gap:8px;justify-content:flex-end">
+      <button class="btn btn-ghost" onclick="closeCartModal()">Cancel</button>
+      <button class="btn btn-primary" onclick="submitCartOrder()">Submit Order</button>
+    </div>
+  </div>
+</div>
+
+
+<!-- Image gallery modal -->
+<div id="u-img-modal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.85);z-index:1001;align-items:center;justify-content:center;padding:16px">
+  <button onclick="document.getElementById('u-img-modal').style.display='none'"
+    style="position:fixed;top:16px;right:16px;background:none;border:none;color:#fff;font-size:28px;cursor:pointer;line-height:1;z-index:1002">✕</button>
+  <div style="position:relative;max-width:700px;width:100%;display:flex;flex-direction:column;align-items:center">
+    <div id="u-img-label" style="color:#fff;font-size:13px;font-weight:600;margin-bottom:10px;text-align:center;opacity:0.85"></div>
+    <div style="position:relative;width:100%;display:flex;align-items:center;gap:0">
+      <button id="u-gallery-prev" onclick="galleryPrev()" style="display:none;position:absolute;left:-44px;background:rgba(255,255,255,0.15);border:none;color:#fff;width:36px;height:36px;border-radius:50%;cursor:pointer;font-size:18px;align-items:center;justify-content:center;z-index:10">&#8592;</button>
+      <img id="u-img-src" src="" style="width:100%;max-height:78vh;object-fit:contain;border-radius:8px">
+      <button id="u-gallery-next" onclick="galleryNext()" style="display:none;position:absolute;right:-44px;background:rgba(255,255,255,0.15);border:none;color:#fff;width:36px;height:36px;border-radius:50%;cursor:pointer;font-size:18px;align-items:center;justify-content:center;z-index:10">&#8594;</button>
+    </div>
+  </div>
+</div>
+
+
+<div id="toast"></div>
+
+<!-- ══ MODAL: Submit Request ══ -->
+<div class="modal-bg" id="u-req-modal">
+  <div class="modal" style="max-width:480px">
+    <h3>Submit a Request</h3>
+    <div class="form-group" style="margin-bottom:14px">
+      <label>Description</label>
+      <textarea class="form-control" id="u-req-desc" rows="5" placeholder="Describe what you need, including item, size, quantity or any other details…" style="resize:vertical;min-height:100px"></textarea>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeModal('u-req-modal')">Cancel</button>
+      <button class="btn btn-primary" onclick="submitRequest()">Submit</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══ MODAL: Change Password ══ -->
+<div class="modal-bg" id="changePwModal">
+  <div class="modal" style="max-width:400px">
+    <h3>Change Password</h3>
+    <div class="form-group" style="margin-bottom:12px">
+      <label>Current Password</label>
+      <input class="form-control" type="password" id="cpCurrent" placeholder="Your current password">
+    </div>
+    <div class="form-group" style="margin-bottom:12px">
+      <label>New Password</label>
+      <input class="form-control" type="password" id="cpNew" placeholder="At least 6 characters">
+    </div>
+    <div class="form-group" style="margin-bottom:4px">
+      <label>Confirm New Password</label>
+      <input class="form-control" type="password" id="cpConfirm" placeholder="Re-enter new password">
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeModal('changePwModal')">Cancel</button>
+      <button class="btn btn-primary" onclick="doChangePassword()">Change Password</button>
+    </div>
+  </div>
+</div>
+<script>if(window.parent===window){location.replace("index.html");}</script></body>
+</html>
