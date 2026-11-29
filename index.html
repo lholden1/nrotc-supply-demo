@@ -230,7 +230,7 @@
       <div class="tuser-name" id="topbarName"></div>
       <div class="tuser-email" id="topbarEmail"></div>
     </div>
-    <button onclick="if(confirm('Clear all temporary demo data?'))location.reload()" style="background:transparent;border:1px solid var(--border);color:var(--muted);border-radius:6px;padding:5px 10px;font-size:12px;cursor:pointer;font-family:var(--sans)" title="Reset the empty demo">Reset Demo</button>
+    <button onclick="if(confirm('Restore the original fictional example data?'))location.reload()" style="background:transparent;border:1px solid var(--border);color:var(--muted);border-radius:6px;padding:5px 10px;font-size:12px;cursor:pointer;font-family:var(--sans)" title="Restore fictional sample data">Reset Demo</button>
   </div>
 </div>
 
@@ -5164,7 +5164,7 @@ function openEditPreOrder(itemId) {
   document.getElementById('po-title').value    = po.title;
   document.getElementById('po-desc').value     = po.description;
   document.getElementById('po-cat').value      = po.category;
-  document.getElementById('po-deadline').value = '';
+  document.getElementById('po-deadline').value = po.deadlineISO || '';
   document.getElementById('po-active').checked = po.active;
   document.getElementById('po-existingImageIds').value = po.imageFileId || '';
   _poPendingImages = []; _poPendingRemoves = [];
